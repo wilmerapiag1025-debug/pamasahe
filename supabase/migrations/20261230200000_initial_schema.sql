@@ -78,7 +78,10 @@ SET search_path = ''
 AS $$
 BEGIN
   IF NEW.status = 'verified' THEN
-    PERFORM pg_advisory_xact_lock(hashtext(NEW.transport_type_id::text)::bigint);
+    PERFORM 1
+    FROM public.transport_types
+    WHERE id = NEW.transport_type_id
+    FOR UPDATE;
     IF EXISTS (
       SELECT 1
       FROM public.fare_rules existing
