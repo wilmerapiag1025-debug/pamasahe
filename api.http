@@ -1,0 +1,120 @@
+@baseUrl = http://localhost:3000
+@transportTypeId = 00000000-0000-4000-8000-000000000001
+@adminToken = replace-with-supabase-admin-access-token
+@tripToken = replace-with-one-time-trip-token
+
+### Health
+GET {{baseUrl}}/api/health
+
+### Public verified fare search
+GET {{baseUrl}}/api/fare-rules?transportTypeId={{transportTypeId}}
+
+### Protected administrator lists
+GET {{baseUrl}}/api/admin/transport-types
+Authorization: Bearer {{adminToken}}
+
+###
+GET {{baseUrl}}/api/admin/fare-rules
+Authorization: Bearer {{adminToken}}
+
+### Create a transportation type
+POST {{baseUrl}}/api/transport-types
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Sample tricycle",
+  "description": "Made-up example type"
+}
+
+### Update a transportation type
+PATCH {{baseUrl}}/api/transport-types/{{transportTypeId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "isActive": false
+}
+
+### Invalid estimate input
+POST {{baseUrl}}/api/fare-estimates
+Content-Type: application/json
+
+{
+  "pickup": "",
+  "destination": "Sample destination, Ipil",
+  "transportTypeId": "not-a-uuid"
+}
+
+### Estimate (requires configured OpenRouteService and verified fare data)
+POST {{baseUrl}}/api/fare-estimates
+Content-Type: application/json
+
+{
+  "pickup": "Sample pickup, Ipil",
+  "destination": "Sample destination, Ipil",
+  "transportTypeId": "{{transportTypeId}}"
+}
+
+### Unauthorized administrator request
+POST {{baseUrl}}/api/fare-rules
+Content-Type: application/json
+
+{
+  "ruleName": "Sample rule",
+  "transportTypeId": "{{transportTypeId}}",
+  "sourceName": "Sample source",
+  "sourceUrl": "https://example.invalid/source",
+  "effectiveDate": "2026-01-01",
+  "status": "verified"
+}
+
+### Authorized administrator creation (sample formula)
+POST {{baseUrl}}/api/fare-rules
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "ruleName": "Sample base and distance rule",
+  "transportTypeId": "{{transportTypeId}}",
+  "baseFare": 15,
+  "includedDistanceKm": 2,
+  "additionalRatePerKm": 5,
+  "sourceName": "Sample local reference",
+  "sourceUrl": "https://example.invalid/source",
+  "effectiveDate": "2026-01-01"
+}
+
+### Verify the new fare rule
+PATCH {{baseUrl}}/api/fare-rules/00000000-0000-4000-8000-000000000002
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "verified"
+}
+
+### Create anonymous trip (token returned once)
+POST {{baseUrl}}/api/trips
+Content-Type: application/json
+
+{
+  "pickup": "Sample pickup, Ipil",
+  "destination": "Sample destination, Ipil",
+  "transportTypeId": "{{transportTypeId}}",
+  "actualFare": 28,
+  "tripDate": "2026-01-02T08:00:00.000Z"
+}
+
+### Retrieve only token-owned trips
+GET {{baseUrl}}/api/trips
+Authorization: Bearer {{tripToken}}
+
+### Ask for a grounded explanation
+POST {{baseUrl}}/api/ai/fare-explanation
+Content-Type: application/json
+
+{
+  "question": "Can you explain how this estimate was calculated?",
+  "transportTypeId": "{{transportTypeId}}"
+}

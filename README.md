@@ -33,6 +33,7 @@ Use `api.http` for example API calls. Requests that create or read trips need a 
 
 - The application has exactly three PAMASAHE data tables: `transport_types`, `fare_rules`, and `trips`.
 - Public browser code does not write to Supabase tables. The API uses the service key only on the server; RLS is enabled and no public table policies are provided.
+- Locations are sent to OpenRouteService to geocode and calculate road routes; successful estimates display a route with OpenStreetMap tiles.
 - Trip tokens are high-entropy random bearer secrets. Only SHA-256 token hashes are persisted.
 - Only verified, active, currently effective fare rules are used for official public results.
 - AI output is explanatory, never authoritative. It must not invent rates or determine that a driver overcharged.
