@@ -201,6 +201,9 @@ label small { color: var(--ink-muted); font-size: 10px; font-weight: 400; line-h
 .trip-route { margin: 13px 0; font-size: 12px; font-weight: 600; line-height: 1.55; overflow-wrap: anywhere; }
 .trip-route span { color: #6b99ad; }
 .trip-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; color: var(--ink-muted); font-size: 10px; }
+.trip-actual-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; margin-top: 14px; }
+.trip-actual-form label { display: flex; flex-direction: column; gap: 7px; color: #354e60; font-size: 11px; font-weight: 700; }
+.trip-actual-form .button { min-height: 40px; }
 .trip-note { margin: 13px 0 0; padding-top: 10px; border-top: 1px solid #edf1f4; color: #728592; font-size: 9px; }
 
 .assistant-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(280px, .95fr); gap: 20px; align-items: start; }
@@ -279,5 +282,7 @@ label small { color: var(--ink-muted); font-size: 10px; font-weight: 400; line-h
   .admin-rule-main, .admin-type-card { align-items: flex-start; flex-direction: column; }
   .admin-rule-actions { width: 100%; }
   .admin-toolbar { align-items: flex-start; }
+  .trip-actual-form { grid-template-columns: 1fr; }
+  .trip-actual-form .button { width: 100%; }
   .site-footer { flex-direction: column; gap: 6px; padding: 18px 16px; }
 }

@@ -70,6 +70,12 @@ export const tripsSchema = z.object({
   trips: z.array(tripResponseSchema.shape.trip)
 });
 
+export const tripActualFareUpdateSchema = z.object({
+  trip: tripResponseSchema.shape.trip,
+  difference: z.number(),
+  comparison: z.enum(["lower", "equal", "higher"])
+});
+
 export const explanationResponseSchema = z.object({
   explanation: z.string(),
   context: z.record(z.string(), z.unknown())
@@ -79,7 +85,20 @@ export type TransportType = z.infer<typeof transportTypeSchema>;
 export type FareRule = z.infer<typeof fareRuleSchema>;
 export type Estimate = z.infer<typeof estimateSchema>;
 export type Trip = z.infer<typeof tripResponseSchema.shape.trip>;
+export type TripActualFareUpdate = z.infer<typeof tripActualFareUpdateSchema>;
 export type FareSearchResult = z.infer<typeof fareSearchSchema>;
+
+export async function updateTripActualFare(tripId: string, actualFare: number, accessToken: string) {
+  return apiRequest(
+    `/api/trips/${tripId}`,
+    tripActualFareUpdateSchema,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ actualFare })
+    },
+    accessToken
+  );
+}
 
 export async function apiRequest<T>(
   path: string,

@@ -17,6 +17,7 @@ function createTestApp() {
     createEstimate: vi.fn(),
     createTrip: vi.fn(),
     getTrips: vi.fn().mockResolvedValue([]),
+    updateTripActualFare: vi.fn(),
     explainFare: vi.fn()
   };
   const adminAuth: RequestHandler = (req, _res, next) => {
@@ -74,6 +75,93 @@ describe("API routes", () => {
       .set("Authorization", "Bearer test-session-token")
       .expect(200, { data: { trips: [] } });
     expect(services.getTrips).toHaveBeenCalledWith("test-session-token");
+  });
+
+  it("requires a token before updating an actual fare", async () => {
+    const { app, services } = createTestApp();
+    const responseResult = await request(app)
+      .patch("/api/trips/00000000-0000-4000-8000-000000000003")
+      .send({ actualFare: 28.5 })
+      .expect(401);
+    expect(responseResult.body.error.code).toBe("TRIP_ACCESS_REQUIRED");
+    expect(services.updateTripActualFare).not.toHaveBeenCalled();
+  });
+
+  it("passes trip ownership credentials and actual fare to the update service", async () => {
+    const { app, services } = createTestApp();
+    vi.mocked(services.updateTripActualFare).mockResolvedValue({
+      trip: {
+        id: "00000000-0000-4000-8000-000000000003",
+        transport_type_id: "00000000-0000-4000-8000-000000000001",
+        fare_rule_id: "00000000-0000-4000-8000-000000000002",
+        pickup_name: "Made-up pickup",
+        destination_name: "Made-up destination",
+        road_distance_km: 1.5,
+        estimated_fare: 20,
+        actual_fare: 28.5,
+        fare_rule_snapshot: {},
+        trip_date: "2026-01-01T00:00:00.000Z",
+        created_at: "2026-01-01T00:00:00.000Z"
+      },
+      difference: 8.5,
+      comparison: "higher"
+    });
+    await request(app)
+      .patch("/api/trips/00000000-0000-4000-8000-000000000003")
+      .set("Authorization", "Bearer test-session-token")
+      .send({ actualFare: 28.5 })
+      .expect(200);
+    expect(services.updateTripActualFare).toHaveBeenCalledWith(
+      "00000000-0000-4000-8000-000000000003",
+      "test-session-token",
+      28.5
+    );
+  });
+
+  it("rejects invalid actual-fare amounts before invoking the service", async () => {
+    const { app, services } = createTestApp();
+    for (const actualFare of [-1, 28.123, 10000000000]) {
+      await request(app)
+        .patch("/api/trips/00000000-0000-4000-8000-000000000003")
+        .set("Authorization", "Bearer test-session-token")
+        .send({ actualFare })
+        .expect(400);
+    }
+    expect(services.updateTripActualFare).not.toHaveBeenCalled();
+  });
+
+  it("returns 404 and does not change Session A's trip when Session B attempts an update", async () => {
+    const { app, services } = createTestApp();
+    const tripA = {
+      id: "00000000-0000-4000-8000-000000000003",
+      transport_type_id: "00000000-0000-4000-8000-000000000001",
+      fare_rule_id: "00000000-0000-4000-8000-000000000002",
+      pickup_name: "Session A pickup",
+      destination_name: "Session A destination",
+      road_distance_km: 1.5,
+      estimated_fare: 20,
+      actual_fare: null,
+      fare_rule_snapshot: {},
+      trip_date: "2026-01-01T00:00:00.000Z",
+      created_at: "2026-01-01T00:00:00.000Z"
+    };
+    vi.mocked(services.updateTripActualFare).mockRejectedValue(
+      new ApiError(404, "TRIP_NOT_FOUND", "The requested trip was not found.")
+    );
+
+    const responseResult = await request(app)
+      .patch(`/api/trips/${tripA.id}`)
+      .set("Authorization", `Bearer ${"B".repeat(43)}`)
+      .send({ actualFare: 28.5 })
+      .expect(404);
+
+    expect(responseResult.body.error.code).toBe("TRIP_NOT_FOUND");
+    expect(tripA.actual_fare).toBeNull();
+    expect(services.updateTripActualFare).toHaveBeenCalledWith(
+      tripA.id,
+      "B".repeat(43),
+      28.5
+    );
   });
 
   it("returns a safe validation error for malformed JSON", async () => {

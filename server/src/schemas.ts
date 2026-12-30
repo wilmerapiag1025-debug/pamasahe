@@ -1,6 +1,16 @@
 import { z } from "zod";
 
 const nonnegative = z.number().finite().min(0);
+const actualFareMaximum = 9999999999.99;
+const actualFare = z.number().finite().min(0).max(actualFareMaximum).superRefine((value, context) => {
+  const cents = value * 100;
+  if (Math.abs(cents - Math.round(cents)) > 1e-7) {
+    context.addIssue({
+      code: "custom",
+      message: "Actual fare must have no more than two decimal places."
+    });
+  }
+});
 const uuid = z.string().uuid();
 const date = z.iso.date();
 const location = z.string().trim().min(2).max(160);
@@ -27,8 +37,11 @@ export const estimateSchema = z.object({
 }).strict();
 
 export const tripSchema = estimateSchema.extend({
-  actualFare: nonnegative.nullable().optional(),
   tripDate: z.iso.datetime({ offset: true }).optional()
+}).strict();
+
+export const tripActualFarePatchSchema = z.object({
+  actualFare: actualFare
 }).strict();
 
 export const fareRuleCreateSchema = z.object({

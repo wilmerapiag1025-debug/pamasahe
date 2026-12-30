@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fareRuleCreateSchema, tripSchema } from "../schemas.js";
+import { fareRuleCreateSchema, tripActualFarePatchSchema, tripSchema } from "../schemas.js";
 
 const baseRule = {
   transportTypeId: "00000000-0000-4000-8000-000000000001",
@@ -34,12 +34,21 @@ describe("fare rule input validation", () => {
     expect(fareRuleCreateSchema.safeParse(tierRule).success).toBe(false);
   });
 
-  it("rejects trip amounts below zero", () => {
+  it("rejects actual fare on trip creation", () => {
     expect(tripSchema.safeParse({
       pickup: "Sample pickup, Ipil",
       destination: "Sample destination, Ipil",
       transportTypeId: baseRule.transportTypeId,
       actualFare: -1
     }).success).toBe(false);
+  });
+
+  it("accepts reliable two-decimal actual fares and rejects invalid precision", () => {
+    expect(tripActualFarePatchSchema.safeParse({ actualFare: 28 }).success).toBe(true);
+    expect(tripActualFarePatchSchema.safeParse({ actualFare: 28.1 }).success).toBe(true);
+    expect(tripActualFarePatchSchema.safeParse({ actualFare: 28.10 }).success).toBe(true);
+    expect(tripActualFarePatchSchema.safeParse({ actualFare: 28.123 }).success).toBe(false);
+    expect(tripActualFarePatchSchema.safeParse({ actualFare: -0.01 }).success).toBe(false);
+    expect(tripActualFarePatchSchema.safeParse({ actualFare: 9999999999.99 }).success).toBe(true);
   });
 });

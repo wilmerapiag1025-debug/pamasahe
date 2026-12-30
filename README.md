@@ -29,6 +29,8 @@ The client contains no passenger registration. Provision administrator users thr
 
 Use `api.http` for example API calls. Requests that create or read trips need a token returned by the trip-creation response.
 
+Trip creation saves the server-calculated estimate with `actual_fare` unset. The passenger can later retrieve that trip and use `PATCH /api/trips/:id` with the anonymous bearer token to enter or correct the actual fare. Updates require both the trip ID and SHA-256 token hash. The estimate-versus-payment difference is informational and is not a finding of overcharging.
+
 ## Privacy and safety
 
 - The application has exactly three PAMASAHE data tables: `transport_types`, `fare_rules`, and `trips`.

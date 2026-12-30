@@ -102,13 +102,21 @@ Content-Type: application/json
   "pickup": "Sample pickup, Ipil",
   "destination": "Sample destination, Ipil",
   "transportTypeId": "{{transportTypeId}}",
-  "actualFare": 28,
   "tripDate": "2026-01-02T08:00:00.000Z"
 }
 
 ### Retrieve only token-owned trips
 GET {{baseUrl}}/api/trips
 Authorization: Bearer {{tripToken}}
+
+### Save or correct a token-owned trip's actual fare
+PATCH {{baseUrl}}/api/trips/00000000-0000-4000-8000-000000000003
+Authorization: Bearer {{tripToken}}
+Content-Type: application/json
+
+{
+  "actualFare": 28.50
+}
 
 ### Ask for a grounded explanation
 POST {{baseUrl}}/api/ai/fare-explanation

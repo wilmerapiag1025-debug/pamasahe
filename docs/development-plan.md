@@ -35,6 +35,7 @@ PROMPT_LOG.md           Coding prompts and outcomes
 - `POST /api/fare-rules`, `PATCH /api/fare-rules/:id`: protected administrator operations with source/date validation and historical preservation.
 - `POST /api/fare-estimates`: validate Ipil locations and transport type, obtain road distance, select an applicable verified rule, and calculate an estimate or explain that none applies.
 - `POST /api/trips`, `GET /api/trips`: issue a cryptographically random anonymous bearer token once, persist only its hash, and authorize retrieval by that hash.
+- `PATCH /api/trips/:id`: let the owning anonymous session enter or correct `actual_fare`; update authorization requires both trip ID and the SHA-256 token hash.
 - `POST /api/ai/fare-explanation`: fetch trusted fare/trip context server-side and return a constrained explanation distinguishing facts, estimates, and unknowns.
 
 All endpoints validate input, return consistent safe JSON errors, and apply limits. Administrator authorization is never read from browser-supplied role data.

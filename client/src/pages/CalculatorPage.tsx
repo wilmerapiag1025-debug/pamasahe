@@ -21,7 +21,6 @@ export function CalculatorPage({ accessToken, onTokenIssued }: { accessToken: st
   const [pickup, setPickup] = useState("");
   const [destination, setDestination] = useState("");
   const [estimate, setEstimate] = useState<Estimate | null>(null);
-  const [actualFare, setActualFare] = useState("");
   const [loadingTypes, setLoadingTypes] = useState(true);
   const [pending, setPending] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -71,7 +70,6 @@ export function CalculatorPage({ accessToken, onTokenIssued }: { accessToken: st
           pickup,
           destination,
           transportTypeId,
-          actualFare: actualFare === "" ? null : Number(actualFare),
           tripDate: new Date().toISOString()
         })
       }, accessToken || undefined);
@@ -141,10 +139,6 @@ export function CalculatorPage({ accessToken, onTokenIssued }: { accessToken: st
               <div className="estimate-rule"><div><strong>{estimate.fareRule.rule_name}</strong><span>Effective {formatDate(estimate.fareRule.effective_date)}</span></div><FareRuleSummary rule={estimate.fareRule} /></div>
               <p className="estimate-disclaimer">Actual payments may vary. A difference from this estimate does not by itself establish that a driver overcharged.</p>
               <form className="save-trip-form" onSubmit={(event) => void saveTrip(event)}>
-                <label>
-                  Actual fare paid (optional)
-                  <input inputMode="decimal" type="number" min="0" step="0.01" value={actualFare} onChange={(event) => setActualFare(event.target.value)} placeholder="Record what you paid" />
-                </label>
                 <button className="button button-outline full-width" type="submit" disabled={saving}>
                   {saving ? <><span className="spinner" /> Saving…</> : <>Save anonymous trip <ArrowRight size={16} aria-hidden="true" /></>}
                 </button>

@@ -1,14 +1,18 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ClipboardCheck, LockKeyhole } from "lucide-react";
 import { PageIntro } from "../components/PageIntro";
-import { apiRequest, tripsSchema, type Trip } from "../services/api";
+import { apiRequest, tripsSchema, updateTripActualFare, type Trip } from "../services/api";
 import { EmptyState, formatCurrency } from "./FareSearchPage";
 
-export function TripRecordsPage() {
-  const [token, setToken] = useState("");
+export function TripRecordsPage({ accessToken }: { accessToken?: string }) {
+  const [token, setToken] = useState(accessToken ?? "");
   const [trips, setTrips] = useState<Trip[] | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (accessToken) setToken(accessToken);
+  }, [accessToken]);
 
   async function retrieveTrips(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,7 +54,9 @@ export function TripRecordsPage() {
           {trips && trips.length > 0 && (
             <div className="stack-md">
               <div className="result-group-heading"><div><p className="eyebrow">PRIVATE RECORDS</p><h2>{trips.length} trip{trips.length === 1 ? "" : "s"}</h2></div></div>
-              {trips.map((trip) => <TripCard key={trip.id} trip={trip} />)}
+              {trips.map((trip) => <TripCard key={trip.id} trip={trip} accessToken={token.trim()} onUpdated={(updated) => {
+                setTrips((current) => current?.map((item) => item.id === updated.id ? updated : item) ?? null);
+              }} />)}
             </div>
           )}
         </section>
@@ -59,12 +65,59 @@ export function TripRecordsPage() {
   );
 }
 
-function TripCard({ trip }: { trip: Trip }) {
+function TripCard({
+  trip,
+  accessToken,
+  onUpdated
+}: {
+  trip: Trip;
+  accessToken: string;
+  onUpdated: (trip: Trip) => void;
+}) {
+  const [actualFare, setActualFare] = useState(trip.actual_fare?.toFixed(2) ?? "");
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    setActualFare(trip.actual_fare?.toFixed(2) ?? "");
+  }, [trip.actual_fare]);
+
+  async function saveActualFare(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPending(true);
+    setNotice("");
+    setError("");
+    try {
+      const result = await updateTripActualFare(trip.id, Number(actualFare), accessToken);
+      onUpdated(result.trip);
+      const difference = formatCurrency(Math.abs(result.difference));
+      setNotice(result.comparison === "equal"
+        ? "The actual fare matches the estimated fare."
+        : `The actual fare is ${difference} ${result.comparison === "lower" ? "lower than" : "higher than"} the estimated fare.`);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "The actual fare could not be saved.");
+    } finally {
+      setPending(false);
+    }
+  }
+
   return (
     <article className="trip-card">
       <div className="trip-card-head"><strong>{new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeZone: "Asia/Manila" }).format(new Date(trip.trip_date))}</strong><span>Estimated {formatCurrency(trip.estimated_fare)}</span></div>
       <p className="trip-route">{trip.pickup_name}<span aria-hidden="true"> → </span>{trip.destination_name}</p>
       <div className="trip-meta"><span>{trip.road_distance_km.toFixed(2)} km road distance</span><span>{trip.actual_fare === null ? "Actual fare not recorded" : `Actual paid ${formatCurrency(trip.actual_fare)}`}</span></div>
+      <form className="trip-actual-form" onSubmit={(event) => void saveActualFare(event)}>
+        <label>
+          Actual fare paid
+          <input required inputMode="decimal" type="number" min="0" max="9999999999.99" step="0.01" value={actualFare} onChange={(event) => setActualFare(event.target.value)} placeholder="Enter the fare paid" />
+        </label>
+        <button className="button button-outline" type="submit" disabled={pending || !accessToken}>
+          {pending ? "Saving…" : trip.actual_fare === null ? "Save actual fare" : "Correct actual fare"}
+        </button>
+      </form>
+      {error && <div className="alert alert-error" role="alert">{error}</div>}
+      {notice && <div className="alert alert-info" role="status">{notice}</div>}
       <p className="trip-note">An estimate/payment difference is not a determination of overcharging.</p>
     </article>
   );

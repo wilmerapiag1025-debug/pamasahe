@@ -56,7 +56,7 @@ export function App() {
         {page === "home" && <HomePage onNavigate={navigate} />}
         {page === "search" && <FareSearchPage />}
         {page === "calculator" && <CalculatorPage accessToken={anonymousAccessToken} onTokenIssued={setAnonymousAccessToken} />}
-        {page === "trips" && <TripRecordsPage />}
+        {page === "trips" && <TripRecordsPage accessToken={anonymousAccessToken} />}
         {page === "assistant" && <AssistantPage />}
         {page === "admin" && <AdminPage />}
       </main>

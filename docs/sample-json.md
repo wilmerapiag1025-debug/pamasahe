@@ -148,7 +148,6 @@ The estimate endpoint returns the provider-derived road route coordinates for di
   "pickup": "Sample pickup, Ipil",
   "destination": "Sample destination, Ipil",
   "transportTypeId": "00000000-0000-4000-8000-000000000001",
-  "actualFare": 28,
   "tripDate": "2026-01-02T08:00:00.000Z"
 }
 ```
@@ -166,7 +165,7 @@ The successful response includes `accessToken` once. Keep it private; the databa
       "destination_name": "Sample destination, Ipil",
       "road_distance_km": 4.8,
       "estimated_fare": 29,
-      "actual_fare": 28,
+      "actual_fare": null,
       "fare_rule_snapshot": { "ruleName": "Sample base and distance rate" },
       "trip_date": "2026-01-02T08:00:00.000Z",
       "created_at": "2026-01-02T08:01:00.000Z"
@@ -190,7 +189,7 @@ Subsequent `POST /api/trips` calls may include the same bearer token to associat
         "destination_name": "Sample destination, Ipil",
         "road_distance_km": 4.8,
         "estimated_fare": 29,
-        "actual_fare": 28,
+        "actual_fare": null,
         "fare_rule_snapshot": { "ruleName": "Sample base and distance rate" },
         "trip_date": "2026-01-02T08:00:00.000Z",
         "created_at": "2026-01-02T08:01:00.000Z"
@@ -199,6 +198,42 @@ Subsequent `POST /api/trips` calls may include the same bearer token to associat
   }
 }
 ```
+
+## Save or correct actual fare
+
+`PATCH /api/trips/00000000-0000-4000-8000-000000000003`
+
+This endpoint requires the bearer token associated with the trip.
+
+```json
+{ "actualFare": 28.50 }
+```
+
+The owner may call the endpoint again to correct the value. The response includes the updated trip and a neutral fare comparison.
+
+```json
+{
+  "data": {
+    "trip": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "transport_type_id": "00000000-0000-4000-8000-000000000001",
+      "fare_rule_id": "00000000-0000-4000-8000-000000000002",
+      "pickup_name": "Sample pickup, Ipil",
+      "destination_name": "Sample destination, Ipil",
+      "road_distance_km": 4.8,
+      "estimated_fare": 29,
+      "actual_fare": 28.5,
+      "fare_rule_snapshot": { "ruleName": "Sample base and distance rate" },
+      "trip_date": "2026-01-02T08:00:00.000Z",
+      "created_at": "2026-01-02T08:01:00.000Z"
+    },
+    "difference": -0.5,
+    "comparison": "lower"
+  }
+}
+```
+
+The comparison is informational only. It does not determine that a driver overcharged.
 
 ## AI explanation
 

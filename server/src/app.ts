@@ -11,7 +11,8 @@ import {
   fareRuleQuerySchema,
   transportTypeCreateSchema,
   transportTypePatchSchema,
-  tripSchema
+  tripSchema,
+  tripActualFarePatchSchema
 } from "./schemas.js";
 
 export interface AppDependencies {
@@ -113,6 +114,16 @@ export function createApp(dependencies: AppDependencies) {
     if (!accessToken) throw new ApiError(401, "TRIP_ACCESS_REQUIRED", "A trip access token is required.");
     const data = await dependencies.services.getTrips(accessToken);
     response.json({ data: { trips: data } });
+  });
+
+  app.patch("/api/trips/:id", dependencies.publicLimit, async (request, response) => {
+    const id = parseId(request.params.id, "trip");
+    const input = tripActualFarePatchSchema.safeParse(request.body);
+    if (!input.success) throw new ApiError(400, "INVALID_BODY", input.error.issues[0]?.message ?? "The request body is invalid.");
+    const accessToken = readBearerToken(request.header("authorization"));
+    if (!accessToken) throw new ApiError(401, "TRIP_ACCESS_REQUIRED", "A trip access token is required.");
+    const data = await dependencies.services.updateTripActualFare(id, accessToken, input.data.actualFare);
+    response.json({ data });
   });
 
   app.post("/api/ai/fare-explanation", dependencies.aiLimit, async (request, response) => {

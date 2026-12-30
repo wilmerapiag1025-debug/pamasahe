@@ -67,7 +67,14 @@ export interface ApiServices {
   createEstimate(input: EstimateInput): Promise<FareEstimate>;
   createTrip(input: TripInput, accessToken?: string): Promise<{ trip: Omit<Trip, "session_token_hash">; accessToken?: string }>;
   getTrips(accessToken: string): Promise<Array<Omit<Trip, "session_token_hash">>>;
+  updateTripActualFare(tripId: string, accessToken: string, actualFare: number): Promise<TripActualFareUpdate>;
   explainFare(input: ExplanationInput, accessToken?: string): Promise<{ explanation: string; context: Record<string, unknown> }>;
+}
+
+export interface TripActualFareUpdate {
+  trip: Omit<Trip, "session_token_hash">;
+  difference: number;
+  comparison: "lower" | "equal" | "higher";
 }
 
 export interface FareRuleInput {
@@ -94,7 +101,6 @@ export interface EstimateInput {
 }
 
 export interface TripInput extends EstimateInput {
-  actualFare?: number | null;
   tripDate?: string;
 }
 

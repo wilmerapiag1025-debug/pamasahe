@@ -11,6 +11,7 @@ import type {
   FareRuleInput,
   FareRulePatch,
   Trip,
+  TripActualFareUpdate,
   TripInput,
   TransportType
 } from "../types.js";
@@ -248,7 +249,7 @@ export class FareDataService implements ApiServices {
         destination_name: input.destination,
         road_distance_km: estimate.roadDistanceKm,
         estimated_fare: estimate.estimatedFare,
-        actual_fare: input.actualFare ?? null,
+        actual_fare: null,
         fare_rule_snapshot: fareRuleSnapshot,
         trip_date: input.tripDate ?? new Date().toISOString()
       })
@@ -271,6 +272,36 @@ export class FareDataService implements ApiServices {
       .limit(100);
     if (error) throw databaseError(error, "TRIP_READ_FAILED");
     return data.map(withoutTokenHash);
+  }
+
+  async updateTripActualFare(
+    tripId: string,
+    accessToken: string,
+    actualFare: number
+  ): Promise<TripActualFareUpdate> {
+    const tokenHash = hashAnonymousToken(accessToken);
+    const { data, error } = await this.db
+      .from("trips")
+      .update({ actual_fare: actualFare })
+      .eq("id", tripId)
+      .eq("session_token_hash", tokenHash)
+      .select("*")
+      .single();
+    if (error) {
+      if (error.code === "PGRST116") {
+        throw new ApiError(404, "TRIP_NOT_FOUND", "The requested trip was not found.");
+      }
+      throw databaseError(error, "TRIP_UPDATE_FAILED");
+    }
+    if (!data) throw new ApiError(404, "TRIP_NOT_FOUND", "The requested trip was not found.");
+
+    const trip = withoutTokenHash(data);
+    const difference = Math.round((actualFare - trip.estimated_fare) * 100) / 100;
+    const comparison: "lower" | "equal" | "higher" =
+      actualFare < trip.estimated_fare ? "lower"
+        : actualFare > trip.estimated_fare ? "higher"
+        : "equal";
+    return { trip, difference, comparison };
   }
 
   async explainFare(

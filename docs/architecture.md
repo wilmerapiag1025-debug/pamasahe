@@ -14,7 +14,7 @@
 
 ## Request boundaries
 
-The browser sends user input to the API. The API validates it before calling providers. Fare selection and calculation happen server-side from the database, never from browser-supplied rates. Trip retrieval hashes the bearer token and queries only matching rows. AI requests are grounded with server-selected rules/trips and cannot change official data.
+The browser sends user input to the API. The API validates it before calling providers. Fare selection and calculation happen server-side from the database, never from browser-supplied rates. Trip retrieval hashes the bearer token and queries only matching rows. Actual-fare updates hash the supplied bearer token and filter the actual database update by both trip ID and token hash. AI requests are grounded with server-selected rules/trips and cannot change official data.
 
 ## Data access
 
